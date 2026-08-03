@@ -1,3 +1,5 @@
+import { cloudStorage } from '@payloadcms/plugin-cloud-storage';
+import { s3Adapter } from '@payloadcms/plugin-cloud-storage/s3';
 import FormBuilder from '@payloadcms/plugin-form-builder';
 import nestedDocs from '@payloadcms/plugin-nested-docs';
 import seo from '@payloadcms/plugin-seo';
@@ -25,6 +27,32 @@ import SlugField from './fields/SlugField';
 import UserRoles from './collections/entities/UserRoles';
 
 dotenv.config();
+
+// Media lives on S3 (Backblaze B2), not local disk, because Render's
+// filesystem is ephemeral. Registered unconditionally: the plugin is what
+// aliases @aws-sdk out of the admin bundle at build time.
+const s3Plugin = cloudStorage({
+  collections: {
+    media: {
+      disableLocalStorage: true,
+      adapter: s3Adapter({
+        bucket: process.env.S3_BUCKET,
+        acl: 'private',
+        config: {
+          endpoint: process.env.S3_ENDPOINT,
+          region: process.env.S3_REGION,
+          // Required: with virtual-host style, Backblaze's edge 302-redirects
+          // requests for root-level names like favicon.ico, breaking uploads.
+          forcePathStyle: true,
+          credentials: {
+            accessKeyId: process.env.S3_ACCESS_KEY_ID,
+            secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
+          },
+        },
+      }),
+    },
+  },
+});
 
 export default buildConfig({
   serverURL: process.env.SERVER_URL,
@@ -83,6 +111,7 @@ export default buildConfig({
         admin: { group: 'Forms' },
       },
     }),
+    s3Plugin,
   ],
   typescript: {
     outputFile: path.resolve(__dirname, 'payload-types.ts'),

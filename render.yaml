@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: bankly-cms
+    runtime: node
+    plan: free
+    buildCommand: yarn install --frozen-lockfile && yarn build
+    startCommand: yarn serve
+    # Root redirects to /admin, so health-check /admin directly.
+    healthCheckPath: /admin
+    envVars:
+      # Payload 1.x does not support Node 20+.
+      - key: NODE_VERSION
+        value: 18.20.4
+      # Free tier caps at 512MB; keep the heap under it during payload build.
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=460
+      - key: S3_ENDPOINT
+        value: https://s3.us-east-005.backblazeb2.com
+      - key: S3_REGION
+        value: us-east-005
+      - key: S3_BUCKET
+        value: banklyng
+      # Set these in the Render dashboard - never commit them.
+      - key: MONGODB_URI
+        sync: false
+      - key: PAYLOAD_SECRET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: SERVER_URL
+        sync: false
+      - key: ALLOWED_URLS
+        sync: false
