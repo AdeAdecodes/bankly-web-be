@@ -8,7 +8,8 @@ import fs from 'fs';
 import path from 'path';
 import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 
-const MEDIA_DIR = path.resolve(process.cwd(), 'media');
+// Defaults to ./media; pass a directory to upload from somewhere else.
+const MEDIA_DIR = path.resolve(process.argv[2] || path.join(process.cwd(), 'media'));
 const BUCKET = process.env.S3_BUCKET;
 const CONCURRENCY = 8;
 
