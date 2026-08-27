@@ -1,6 +1,6 @@
 {
-  "name": "bankly-admin",
-  "description": "Payload project created from blank template",
+  "name": "nhc-canberra-cms",
+  "description": "Payload CMS for the Nigeria High Commission, Canberra website",
   "version": "1.0.0",
   "main": "dist/server.js",
   "license": "MIT",
@@ -12,6 +12,8 @@
     "serve": "cross-env PAYLOAD_CONFIG_PATH=dist/payload.config.js NODE_ENV=production node dist/server.js",
     "copyfiles": "copyfiles -u 1 \"src/**/*.{html,css,scss,ttf,woff,woff2,eot,svg,jpg,png}\" dist/",
     "generate:types": "cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts payload generate:types",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "seed": "cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts ts-node src/seed/index.ts",
     "generate:graphQLSchema": "cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts payload generate:graphQLSchema"
   },
   "dependencies": {

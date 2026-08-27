@@ -1,45 +1,45 @@
 import { Block } from 'payload/types';
 import ActionGroupField from '../fields/ActionGroupField';
-import CheckboxField from '../fields/wrappers/CheckboxField';
 import MediaField from '../fields/MediaField';
+import SectionSettingsField from '../fields/SectionSettingsField';
+import CollapsibleField from '../fields/wrappers/CollapsibleField';
 import RichTextField from '../fields/wrappers/RichTextField';
 import RowField from '../fields/wrappers/RowField';
 import SelectField from '../fields/wrappers/SelectField';
-import CollapsibleField from '../fields/wrappers/CollapsibleField';
 
-type MediaContentBlockConfig = {
-  hero?: boolean;
-};
-
-function MediaContentBlock({ hero }: MediaContentBlockConfig = {}): Block {
+/**
+ * Side-by-side media + rich text with CTAs. With `backgroundMedia` set it
+ * becomes a full-bleed band (casa-web "Learn Nigeria" section).
+ * Legacy product-specific flags (licence snippet, invest/downtime modals) removed.
+ */
+function MediaContentBlock(): Block {
   return {
     slug: 'media-content-block',
+    labels: { singular: 'Media + Content', plural: 'Media + Content' },
     fields: [
       RowField([ArrangementField, EmphasisField]),
-      RichTextField({ name: 'content' }),
-      CheckboxField({
-        name: 'showLicenceSnippet',
-        admin: { condition: () => hero },
+      RichTextField({ name: 'content', required: true }),
+      MediaField(),
+      CollapsibleField({
+        label: 'Actions  🔗',
+        fields: [ActionGroupField({ action: { admin: { hideGutter: true } } })],
+        admin: { initCollapsed: true },
       }),
-      CheckboxField({
-        name: 'showInvestModal',
-        admin: { condition: () => hero },
+      CollapsibleField({
+        label: 'Background media',
+        admin: { initCollapsed: true },
+        fields: [
+          MediaField({
+            name: 'backgroundMedia',
+            standalone: true,
+            admin: {
+              description:
+                'Optional full-bleed background image/video behind the content',
+            },
+          }),
+        ],
       }),
-      CheckboxField({
-        name: 'showDownTimeModal',
-        admin: { condition: () => hero },
-      }),
-      MediaField({ required: true }),
-      MediaField({ name: 'bannerMedia', standalone: true }),
-      CheckboxField({ name: 'mediaSticksToBottom' }),
-      ActionFieldDelegate,
-      CheckboxField({
-        name: 'hero',
-        defaultValue: hero,
-        admin: {
-          hidden: true,
-        },
-      }),
+      SectionSettingsField(),
     ],
   };
 }
@@ -63,16 +63,6 @@ const EmphasisField = SelectField({
     { label: 'Content', value: 'content' },
   ],
   admin: { isClearable: false, width: '50%' },
-});
-
-const ActionFieldDelegate = CollapsibleField({
-  label: 'Actions  🔗',
-  fields: [
-    ActionGroupField({
-      action: { admin: { hideGutter: true } },
-    }),
-  ],
-  admin: { initCollapsed: true },
 });
 
 export default MediaContentBlock;

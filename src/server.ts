@@ -1,4 +1,5 @@
 import express from 'express';
+import path from 'path';
 import payload from 'payload';
 
 require('dotenv').config();
@@ -9,29 +10,39 @@ app.get('/', (_, res) => {
   res.redirect('/admin');
 });
 
+// Static brand assets (admin favicon etc.). `src/assets` in dev, `dist/assets`
+// after `yarn build` (copied by the copyfiles script).
+app.use(
+  '/assets',
+  express.static(path.resolve(__dirname, 'assets'), { maxAge: '7d' })
+);
+
 const start = async () => {
+  const missing = ['PAYLOAD_SECRET', 'MONGODB_URI'].filter(
+    (key) => !process.env[key]
+  );
+
+  if (missing.length) {
+    throw new Error(
+      `Missing required environment variable(s): ${missing.join(
+        ', '
+      )}. See .env.example`
+    );
+  }
+
   // Initialize Payload
   await payload.init({
     secret: process.env.PAYLOAD_SECRET,
     mongoURL: process.env.MONGODB_URI,
     express: app,
     onInit: async () => {
-      payload.logger.info(`Payload Admin URL: ${payload.getAdminURL()}`)
+      payload.logger.info(`Payload Admin URL: ${payload.getAdminURL()}`);
     },
-  })
-  // await payload.init({
-  //   secret: '7860d9088cfe51d8113b04d4',
-  //   mongoURL: "mongodb+srv://bankly:vI17t40L3ud9M6o8@db-mongodb-lon1-dev-436355b9.mongo.ondigitalocean.com/bankly?tls=true&authSource=admin&replicaSet=db-mongodb-lon1-dev",
-  //   express: app,
-  //   onInit: async () => {
-  //     payload.logger.info(`Payload Admin URL: ${payload.getAdminURL()}`)
-  //   },
-  // })
+  });
 
   // Add your own express routes here
 
-  app.listen(process.env.PORT);
-  // app.listen(4000);
-}
+  app.listen(process.env.PORT || 3000);
+};
 
 start();

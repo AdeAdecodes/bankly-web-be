@@ -1,28 +1,21 @@
 import FormBuilder from '@payloadcms/plugin-form-builder';
-import nestedDocs from '@payloadcms/plugin-nested-docs';
 import seo from '@payloadcms/plugin-seo';
+import dotenv from 'dotenv';
 import path from 'path';
 import { buildConfig } from 'payload/config';
-import BlogPostCategories from './collections/blog/BlogPostCategories';
-import BlogPosts from './collections/blog/BlogPosts';
-import Agents from './collections/entities/Agents';
+import ConsularServices from './collections/content/ConsularServices';
+import NewsArticles from './collections/content/NewsArticles';
+import Pages from './collections/content/Pages';
+import StaffMembers from './collections/content/StaffMembers';
 import Media from './collections/entities/Media';
-import Openings from './collections/entities/Openings';
-import PressPosts from './collections/entities/PressPosts';
-import TeamMembers from './collections/entities/TeamMembers';
-import Testimonials from './collections/entities/Testimonials';
-import Users from './collections/entities/Users';
-import Footers from './collections/structure/Footers';
-import Headers from './collections/structure/Headers';
-import Pages from './collections/structure/Pages';
-import ReusableContent from './collections/structure/ReusableContent';
-import dotenv from 'dotenv';
-import HelpTopics from './collections/help-centre/HelpTopics';
-import HelpArticles from './collections/help-centre/HelpArticles';
-import BanklyLogo from './graphics/BanklyLogo';
-import BanklyIcon from './graphics/BanklyIcon';
-import SlugField from './fields/SlugField';
 import UserRoles from './collections/entities/UserRoles';
+import Users from './collections/entities/Users';
+import SlugField from './fields/SlugField';
+import Footer from './globals/Footer';
+import Header from './globals/Header';
+import SiteSettings from './globals/SiteSettings';
+import NigeriaIcon from './graphics/NigeriaIcon';
+import NigeriaLogo from './graphics/NigeriaLogo';
 
 dotenv.config();
 
@@ -31,45 +24,32 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     meta: {
-      titleSuffix: ' - Bankly',
-      favicon: '/media/favicon.ico',
+      titleSuffix: ' - Nigeria High Commission',
+      // served by express from src/assets (see server.ts)
+      favicon: '/assets/favicon-32.png',
     },
     components: {
       graphics: {
-        Logo: BanklyLogo,
-        Icon: BanklyIcon,
+        Logo: NigeriaLogo,
+        Icon: NigeriaIcon,
       },
     },
   },
   cors: process.env.ALLOWED_URLS?.split(/\,\s*/),
   collections: [
     Pages,
-    Headers,
-    Footers,
-    ReusableContent,
+    ConsularServices,
+    NewsArticles,
+    StaffMembers,
+    Media,
     Users,
     UserRoles,
-    Media,
-    Testimonials,
-    Agents,
-    Openings,
-    BlogPosts,
-    BlogPostCategories,
-    HelpTopics,
-    HelpArticles,
-    TeamMembers,
-    PressPosts,
   ],
+  globals: [Header, Footer, SiteSettings],
   plugins: [
     seo({
-      collections: ['pages', 'blogPosts'],
+      collections: ['pages', 'consular-services', 'news-articles'],
       uploadsCollection: 'media',
-    }),
-    nestedDocs({
-      collections: ['pages'],
-      generateLabel: (_, doc) => doc.title as string,
-      generateURL: (docs) =>
-        docs.reduce((url, doc) => `${url}/${doc.slug}`, ''),
     }),
     FormBuilder({
       formOverrides: {
