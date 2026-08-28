@@ -494,7 +494,8 @@ function cleanHeading(el: Cheerio<Element>) {
 /** First short line of text in a set of nodes — a usable label for an unnamed section. */
 function shortLabel(nodes: SlateNode[]): string {
   for (const node of nodes) {
-    const text = (node.children ?? [])
+    const children = (node as { children?: unknown }).children;
+    const text = (Array.isArray(children) ? children : [])
       .map((child) => (child as { text?: string }).text ?? '')
       .join('')
       .trim();
