@@ -1,15 +1,16 @@
 /**
- * Seed content lifted from the casa-web static reference site (index.html,
- * tourist-visa.html, life-attestation-letter.html, mission-staff.html,
- * contact-us.html, news/*).
+ * Full content migration from the casa-web static reference site.
  *
- * Scope: homepage, mission-staff and contact-us pages, 2 consular services
- * (1 visa, 1 consular), 3 news articles (2 excerpt-only pending the Step 5
- * bulk migration), header/footer/site-settings globals, the 9 staff members
- * and the two forms those blocks depend on.
+ * - Every asset referenced by the HTML is uploaded to Media (alt text from the
+ *   markup) via the asset registry.
+ * - The 13 service pages, 9 news articles, About Nigeria and Trade &
+ *   Investments are parsed from HTML (see ./parse); homepage, contact-us and
+ *   mission-staff layouts are composed here from reference copy.
+ * - Pass 1 upserts every document; pass 2 rewrites internal `custom` URLs to
+ *   document references now that ids exist (nav, footer, cards, rich text).
+ * - Gaps and reference placeholders are written to MISSING_CONTENT.md.
  *
- * Note: the stats and testimonial quotes are the reference site's illustrative
- * placeholders (see casa-web/README.md) pending Mission-supplied figures.
+ * Idempotent: everything is matched by slug/filename/title.
  */
 import payload from 'payload';
 import { Page } from '../payload-types';
@@ -18,88 +19,22 @@ import {
   log,
   optional,
   refLink,
+  SeedDoc,
   setGlobal,
   upsertByField,
   upsertBySlug,
-  upsertMedia,
 } from './helpers';
-import { bold, h2, label, link, p, ul } from './rich-text';
+import { resolveLinks, SlugIds } from './links';
+import { AssetRegistry, buildAssetRegistry } from './parse/assets';
+import { parseAboutPage } from './parse/about';
+import { parseArticles } from './parse/news';
+import { parseService } from './parse/services';
+import { SERVICE_PAGES } from './parse/slugs';
+import { parseTradePage } from './parse/trade';
+import { report } from './report';
+import { bold, h2, label, p } from './rich-text';
 
-// -----------------------------------------------------------------------------
-// Media
-// -----------------------------------------------------------------------------
-
-const MEDIA_FILES = {
-  emblem: [
-    'coat-of-arms-nigeria.svg',
-    'Coat of arms of the Federal Republic of Nigeria',
-  ],
-  mfaLogo: [
-    'mfa-logo.png',
-    'Ministry of Foreign Affairs, Federal Republic of Nigeria',
-  ],
-  ogImage: ['og-image.png', 'Nigeria High Commission, Canberra'],
-  highCommissioner: [
-    'high-commissioner.jpg',
-    'Ambassador Olufemi O. Pedro, High Commissioner of Nigeria to Australia',
-  ],
-  mustapha: ['mustapha.jpg', 'Mr. Abba Mustapha'],
-  paul: ['paul.jpg', 'Mr. Paul Chuwuebuka Emekwekwe'],
-  adeola: ['adeola.jpg', 'Mrs. Adeola Laminat Lawal'],
-  abdulrahman: ['abdulrahman.jpg', 'Mr. Abdulrahman Ahmed Sanusi'],
-  arafat: ['arafat.jpg', 'Mrs. Arafat Ajoke Abdul Razaq-Edun'],
-  babajide: ['banbajide.jpg', 'Mr. Babajide Babatunde Albert'],
-  chidi: ['chidi.jpg', 'Mr. Chidi Emmanuel Ndubuisi'],
-  ganiyat: ['ganniya.jpg', 'Mrs. Ganiyat Morayo Alli'],
-  hero1: ['hero-1-lagos.jpg', 'The Lagos skyline and bridge at dusk'],
-  hero2: ['hero-2-zuma.jpg', 'Zuma Rock rising over the savanna'],
-  hero3Video: ['hero-3-motion.mp4', 'Nigeria in motion: coast and city'],
-  hero3Poster: ['hero-3-poster.jpg', 'Nigeria in motion'],
-  hero4: [
-    'hero-4-culture.jpg',
-    'A Nigerian market with patterned textiles and umbrellas',
-  ],
-  learnVideo: ['learn-abuja.mp4', 'Abuja — the Federal Capital'],
-  learnPoster: ['learn-abuja-poster.jpg', 'Abuja skyline beneath the hills'],
-  clipCarnival: [
-    'clip-carnival.mp4',
-    'Carnival performers in vibrant gold and green feathered costumes',
-  ],
-  clipCarnivalPoster: ['clip-carnival-poster.jpg', 'Calabar Carnival'],
-  clipCulture: [
-    'clip-culture.mp4',
-    'Durbar horsemen in ceremonial regalia parade at sunset',
-  ],
-  clipCulturePoster: ['clip-culture-poster.jpg', 'The Durbar'],
-  clipCity: ['clip-city.mp4', 'Aerial view of an Abuja district at golden hour'],
-  clipCityPoster: [
-    'clip-city-poster.jpg',
-    'City skyline representing the Mission’s service delivery precinct',
-  ],
-  clipPeople: [
-    'clip-people.mp4',
-    'Performers at a Nigerian cultural festival with national colours',
-  ],
-  clipPeoplePoster: ['clip-people-poster.jpg', 'Festival grounds'],
-  airport: [
-    'about-transport-airport.jpg',
-    'Departures hall of an international airport',
-  ],
-} as const;
-
-type MediaKey = keyof typeof MEDIA_FILES;
-type MediaIds = Record<MediaKey, string>;
-
-async function seedMedia(): Promise<MediaIds> {
-  const ids = {} as MediaIds;
-
-  for (const key of Object.keys(MEDIA_FILES) as MediaKey[]) {
-    const [filename, alt] = MEDIA_FILES[key];
-    ids[key] = await upsertMedia(filename, alt);
-  }
-
-  return ids;
-}
+const svc = (slug: string) => `/services/${slug}`;
 
 // -----------------------------------------------------------------------------
 // Staff (mission-staff.html)
@@ -108,74 +43,74 @@ async function seedMedia(): Promise<MediaIds> {
 const STAFF: {
   name: string;
   title: string;
-  photo: MediaKey;
+  photo: string;
   order: number;
   isHighCommissioner?: boolean;
 }[] = [
   {
     name: 'Ambassador Olufemi O. Pedro',
     title: 'High Commissioner',
-    photo: 'highCommissioner',
+    photo: 'high-commissioner.jpg',
     order: 1,
     isHighCommissioner: true,
   },
   {
     name: 'Mr. Abba Mustapha',
     title: 'Minister Counselor (Principal)',
-    photo: 'mustapha',
+    photo: 'mustapha.jpg',
     order: 2,
   },
   {
     name: 'Mr. Paul Chuwuebuka Emekwekwe',
     title: 'First Secretary (Trade & Investment)',
-    photo: 'paul',
+    photo: 'paul.jpg',
     order: 3,
   },
   {
     name: 'Mrs. Adeola Laminat Lawal',
     title: 'First Secretary / Head of Chancery',
-    photo: 'adeola',
+    photo: 'adeola.jpg',
     order: 4,
   },
   {
     name: 'Mr. Abdulrahman Ahmed Sanusi',
     title: 'Second Secretary (Consular Matters)',
-    photo: 'abdulrahman',
+    photo: 'abdulrahman.jpg',
     order: 5,
   },
   {
     name: 'Mrs. Arafat Ajoke Abdul Razaq-Edun',
     title: 'Admin Attache',
-    photo: 'arafat',
+    photo: 'arafat.jpg',
     order: 6,
   },
   {
     name: 'Mr. Babajide Babatunde Albert',
     title: 'Immigration Attache I',
-    photo: 'babajide',
+    photo: 'banbajide.jpg',
     order: 7,
   },
   {
     name: 'Mr. Chidi Emmanuel Ndubuisi',
     title: 'Immigration Attache II',
-    photo: 'chidi',
+    photo: 'chidi.jpg',
     order: 8,
   },
   {
     name: 'Mrs. Ganiyat Morayo Alli',
     title: 'Finance Attache',
-    photo: 'ganiyat',
+    photo: 'ganniya.jpg',
     order: 9,
   },
 ];
 
-async function seedStaff(media: MediaIds) {
+async function seedStaff(assets: AssetRegistry) {
   let highCommissioner = '';
 
   for (const member of STAFF) {
     const id = await upsertByField('staff-members', 'name', member.name, {
       title: member.title,
-      photo: media[member.photo],
+      photo: assets.id(member.photo),
       order: member.order,
       isHighCommissioner: !!member.isHighCommissioner,
       ...(member.isHighCommissioner
@@ -188,346 +123,95 @@ async function seedStaff(media: MediaIds) {
           }
         : {}),
     });
-
     if (member.isHighCommissioner) highCommissioner = id;
   }
+
+  report.add(
+    'Staff',
+    'No biographies exist in the reference — `bio` is empty for everyone except a one-line title for the High Commissioner.'
+  );
+  report.add(
+    'Staff',
+    'No social-media links exist for the High Commissioner in the reference (the homepage icons pointed to "#") — none seeded.'
+  );
 
   return { highCommissioner };
 }
 
 // -----------------------------------------------------------------------------
-// Consular services
+// Services & news (parsed from HTML)
 // -----------------------------------------------------------------------------
 
-const requirementItem = (text: string, note?: string) =>
-  note ? { text, note } : { text };
+type ServiceDoc = SeedDoc<'consular-services'> & { slug: string };
 
-async function seedServices() {
-  const touristVisa = await upsertBySlug(
-    'consular-services',
-    'tourist-visa',
-    {
-      title: 'Tourist Visa',
-      category: 'immigration',
-      group: 'Visas',
-      order: 3,
-      shortDescription:
-        'Visa for short visits to Nigeria for tourism or to visit family and friends — apply and pay online, then mail your documents to the Mission.',
-      lead:
-        'Please log on to http://portal.immigration.gov.ng for online application & payment.',
-      actions: [
-        {
-          action: customLink('http://portal.immigration.gov.ng', {
-            label: 'Go to the application portal',
-            decoration: { variant: 'contained', color: 'secondary' },
-          }),
-        },
-        {
-          action: customLink('https://track.immigration.gov.ng/', {
-            label: 'Track application',
-            decoration: { variant: 'outlined', color: 'white' },
-          }),
-        },
-      ],
-      overview: [
-        h2('Application & submission'),
-        p(
-          'All visa applications and required documents are to be mailed to: ',
-          bold(
-            'Nigeria High Commission, 26 Guilfoyle Street, Yarralumla ACT 2600.'
-          )
-        ),
-        p(
-          'Online application and payment is completed at ',
-          link('portal.immigration.gov.ng', 'http://portal.immigration.gov.ng'),
-          '.'
-        ),
-      ],
-      steps: [
-        {
-          title: 'Apply and pay online',
-          description: [
-            p(
-              'Complete the visa application and payment at portal.immigration.gov.ng and print the Visa Payment Slip.'
-            ),
-          ],
-        },
-        {
-          title: 'Mail your documents',
-          description: [
-            p(
-              'Post the completed application forms and all required documents, with a prepaid return envelope, to the Nigeria High Commission in Canberra.'
-            ),
-          ],
-        },
-        {
-          title: 'Track your application',
-          description: [
-            p(
-              'Track the progress of your Tourist Visa application online at track.immigration.gov.ng.'
-            ),
-          ],
-        },
-      ],
-      fees: [
-        {
-          item: 'Administration fee',
-          amount: 'AU$100.00',
-          paymentMethod: 'Money order made out to Nigeria High Commission',
-          note:
-            'This payment is separate from the Tourist Visa fee and is non-refundable.',
-        },
-      ],
-      requirements: [
-        {
-          heading: 'Application & identity documents',
-          items: [
-            requirementItem(
-              'Original passport, signed and with at least six months remaining validity'
-            ),
-            requirementItem(
-              'Three copies of duly completed visa application form',
-              '×3'
-            ),
-            requirementItem(
-              'Visa Payment Slip (obtained after the online application at portal.immigration.gov.ng is complete)'
-            ),
-            requirementItem(
-              'Three recent passport-size photographs (no laser copies)',
-              '×3'
-            ),
-            requirementItem('Bank account statement for the last 6 months'),
-            requirementItem(
-              'Proof of travel: photocopy of round-trip air ticket or travel itinerary'
-            ),
-          ],
-        },
-        {
-          heading: 'Invitation & host documentation',
-          items: [
-            requirementItem(
-              'A letter of invitation from a host (with full address) accepting ‘immigration responsibility’ while in Nigeria'
-            ),
-            requirementItem(
-              'Photocopies of the data page of the sponsor’s Nigerian passport'
-            ),
-            requirementItem(
-              'If visiting resident aliens: photocopy of CERPAC documents (green and brown cards / temporary receipts) and the first five relevant pages, including the data page, of the passport'
-            ),
-            requirementItem(
-              'Letter from employer confirming employment of host'
-            ),
-            requirementItem(
-              'If visiting resident aliens: photocopy of the sponsor’s resident permit and the first three pages of their passport'
-            ),
-          ],
-        },
-        {
-          heading: 'If visiting a church',
-          items: [
-            requirementItem('Church registration certificate'),
-            requirementItem(
-              'Letter from your local church acknowledging your trip'
-            ),
-          ],
-        },
-        {
-          heading: 'Health & return documentation',
-          items: [
-            requirementItem(
-              'Copy of International Certificate of Vaccination for Yellow Fever (Yellow Health Card)'
-            ),
-            requirementItem(
-              'Prepaid return envelope (two-way envelopes are not accepted)'
-            ),
-          ],
-        },
-      ],
-      extraSections: [
-        {
-          blockType: 'rich-text',
-          blockName: 'travelling-with-children',
-          width: 'default',
-          content: [
-            label('Applies to child applicants'),
-            h2('Travelling with children'),
-            ul([
-              'Children will need a letter from both parents allowing travel to Nigeria.',
-              'Children 16 years and under will need a copy of their birth certificate.',
-            ]),
-          ],
-          section: { theme: 'cream', spacing: 'compact' },
-        },
-      ],
-      meta: {
-        title: 'Tourist Visa',
-        description:
-          'How to apply for a Nigerian Tourist Visa from Australia: online application, administration fee, required documents and tracking.',
-      },
-    },
-    { drafts: true }
-  );
+async function seedServices(assets: AssetRegistry) {
+  const docs: ServiceDoc[] = SERVICE_PAGES.map(({ slug, order }) => ({
+    slug,
+    ...parseService(slug, order, assets),
+  }));
+  const ids = new Map<string, string>();
 
-  const lifeAttestation = await upsertBySlug(
-    'consular-services',
-    'life-attestation-letter',
-    {
-      title: 'Life Attestation Letter',
-      category: 'consular',
-      group: 'Certification of documents',
-      order: 2,
-      shortDescription:
-        'Attestation letter for Nigerian pensioners — send the listed documents to the High Commission.',
-      lead: 'The following will need to be sent to the Nigeria High Commission.',
-      requirements: [
-        {
-          heading: 'What to send',
-          items: [
-            requirementItem(
-              'Medical certificate stating that you are alive / in good health'
-            ),
-            requirementItem('Pension number'),
-            requirementItem('Where you work/ed (place of employment)'),
-            requirementItem('Photocopy of data page of passport'),
-            requirementItem(
-              'Printed Data Form',
-              'Download from nigeria-can.org.au/data-form/'
-            ),
-            requirementItem('Copy of passport'),
-          ],
-        },
-      ],
-      steps: [
-        {
-          title: 'Gather your documents',
-          description: [p('Collect every item listed under requirements.')],
-        },
-        {
-          title: 'Send to the High Commission',
-          description: [
-            p(
-              'Mail the documents to Nigeria High Commission, 26 Guilfoyle Street, Yarralumla ACT 2600.'
-            ),
-          ],
-        },
-      ],
-      meta: {
-        title: 'Life Attestation Letter',
-        description:
-          'Documents required for a Life Attestation Letter from the Nigeria High Commission, Canberra.',
-      },
-    },
-    { drafts: true }
-  );
+  for (const { slug, ...data } of docs) {
+    ids.set(
+      slug,
+      await upsertBySlug('consular-services', slug, data, { drafts: true })
+    );
+  }
 
-  // Cross-link the two seeded services so `relatedServices` is exercised.
-  await payload.update({
-    collection: 'consular-services',
-    id: touristVisa,
-    data: { relatedServices: [lifeAttestation] },
-    draft: false,
-    depth: 0,
-  });
+  // Related services: siblings in the same group, else same category (structure, not content).
+  for (const doc of docs) {
+    const siblings = docs.filter(
+      (other) =>
+        other.slug !== doc.slug &&
+        (doc.group
+          ? other.group === doc.group
+          : other.category === doc.category)
+    );
+    const related = siblings
+      .slice(0, 3)
+      .map((s) => ids.get(s.slug))
+      .filter((id): id is string => !!id);
+    if (related.length) {
+      await payload.update({
+        collection: 'consular-services',
+        id: ids.get(doc.slug) as string,
+        data: { relatedServices: related },
+        draft: false,
+        depth: 0,
+      });
+    }
+  }
 
-  return { touristVisa, lifeAttestation };
+  return { docs, ids };
 }
 
-// -----------------------------------------------------------------------------
-// News (news-data.js) — full bodies arrive with the Step 5 bulk migration
-// -----------------------------------------------------------------------------
+async function seedNews(assets: AssetRegistry) {
+  const articles = parseArticles(assets);
+  const ids = new Map<string, string>();
+  const bySlug = new Map<string, SeedDoc<'news-articles'>>();
 
-async function seedNews(media: MediaIds) {
-  const booking = await upsertBySlug(
-    'news-articles',
-    'passport-appointment-booking-system-now-live',
-    {
-      title: 'New Appointment Booking System Now Live for Passport Applications',
-      publishedDate: '2026-07-30T00:00:00.000Z',
-      category: 'announcements',
-      author: 'Consular Section',
-      tags: 'appointment, booking, passport, e-passport',
-      excerpt:
-        'Applicants can now book passport and consular appointments online through the Mission’s new booking system, reducing waiting times and improving service delivery.',
-      coverImage: media.clipCityPoster,
-      body: [
-        p(
-          'The Nigeria High Commission, Canberra, has introduced a new online appointment booking system for passport and consular services, aimed at reducing waiting times and improving the overall experience for applicants.'
-        ),
-        p(
-          'Under the new system, applicants for standard passports, Emergency Travel Certificates, NIN enrolment and document certification services can now select an available appointment slot online rather than relying solely on walk-in attendance.'
-        ),
-        h2('What this means for applicants'),
-        p(
-          'The Mission expects the new system to significantly reduce congestion at the Chancery and give applicants greater certainty about when their application will be processed. Key benefits include:'
-        ),
-        ul([
-          'Choice of appointment date and time slot',
-          'Confirmation and reminder notifications',
-          'Reduced in-person waiting times',
-          'Clearer guidance on documents required before arrival',
-        ]),
-        p(
-          'Applicants are strongly encouraged to book an appointment ahead of visiting the Chancery. Walk-in applicants will continue to be accommodated where capacity allows, but priority will be given to those with confirmed appointments.'
-        ),
-        p(
-          'For more information on passport services, visit the ',
-          link('Standard Passport', '/services/e-passport', false),
-          ' page.'
-        ),
-      ],
-      meta: {
-        title:
-          'New Appointment Booking System Now Live for Passport Applications',
-        description:
-          'Applicants can now book passport and consular appointments online through the Mission’s new booking system.',
-      },
-    },
-    { drafts: true }
+  for (const article of articles) {
+    const slug = slugFromTitle(article);
+    bySlug.set(slug, article);
+    ids.set(
+      slug,
+      await upsertBySlug('news-articles', slug, article, { drafts: true })
+    );
+  }
+
+  return { ids, bySlug };
+}
+
+/** news-data.js slugs are attached by parseArticles via `meta`; fall back to a slugified title. */
+function slugFromTitle(article: SeedDoc<'news-articles'> & { slug?: string }) {
+  return (
+    article.slug ||
+    article.title
+      .toLowerCase()
+      .replace(/[’'"]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
   );
-
-  const auckland = await upsertBySlug(
-    'news-articles',
-    'consular-outreach-visit-auckland-new-zealand',
-    {
-      title: 'Consular Outreach Visit to Auckland, New Zealand',
-      publishedDate: '2026-08-12T00:00:00.000Z',
-      category: 'consular-updates',
-      author: 'Consular Section',
-      tags: 'auckland, new zealand, outreach, passport, nin',
-      excerpt:
-        'The Mission will conduct a consular outreach visit to Auckland to provide passport, NIN enrolment and document certification services to Nigerians resident in New Zealand.',
-      coverImage: media.airport,
-      body: [
-        p(
-          'The Mission will conduct a consular outreach visit to Auckland to provide passport, NIN enrolment and document certification services to Nigerians resident in New Zealand.'
-        ),
-      ],
-    },
-    { drafts: true }
-  );
-
-  const delegation = await upsertBySlug(
-    'news-articles',
-    'high-commissioner-receives-australian-agribusiness-delegation',
-    {
-      title: 'High Commissioner Receives Australian Agribusiness Delegation',
-      publishedDate: '2026-08-26T00:00:00.000Z',
-      category: 'high-commission-activities',
-      author: 'Press & Media Office',
-      tags: 'agribusiness, trade delegation, investment, high commissioner',
-      excerpt:
-        'The High Commissioner hosted a delegation of Australian agribusiness leaders in Canberra, exploring new opportunities for investment and trade cooperation in food and agriculture.',
-      coverImage: media.highCommissioner,
-      body: [
-        p(
-          'The High Commissioner hosted a delegation of Australian agribusiness leaders in Canberra, exploring new opportunities for investment and trade cooperation in food and agriculture.'
-        ),
-      ],
-    },
-    { drafts: true }
-  );
-
-  return { booking, auckland, delegation };
 }
 
 // -----------------------------------------------------------------------------
@@ -606,191 +290,170 @@ async function seedForms() {
 // Pages
 // -----------------------------------------------------------------------------
 
-type Refs = {
-  media: MediaIds;
-  services: { touristVisa: string; lifeAttestation: string };
+type Ctx = {
+  assets: AssetRegistry;
   forms: { newsletter: string; contact: string };
   highCommissioner: string;
 };
 
-type PageIds = { home: string; missionStaff: string; contactUs: string };
+type PageSeed = SeedDoc<'pages'>;
 
-const svc = (slug: string) => `/services/${slug}`;
-
-async function seedStaticPages({ forms }: Refs) {
-  const missionStaffLayout: Page['layout'] = [
-    {
-      blockType: 'page-hero',
-      blockName: 'staff-hero',
-      eyebrow: 'Nigeria High Commission, Canberra',
-      heading: 'Mission Staff',
-      lead:
-        'Meet the dedicated team serving at the Nigeria High Commission in Australia.',
-      showBreadcrumbs: false,
-      section: { theme: 'paper', spacing: 'compact' },
-    },
-    {
-      blockType: 'staff-grid',
-      blockName: 'staff',
-      highlightHighCommissioner: true,
-      columns: '3',
-      section: { theme: 'paper', spacing: 'default' },
-    },
-  ];
-
-  const missionStaff = await upsertBySlug(
-    'pages',
-    'mission-staff',
-    {
+function missionStaffPage(): PageSeed {
+  return {
+    title: 'Mission Staff',
+    layout: [
+      {
+        blockType: 'page-hero',
+        blockName: 'staff-hero',
+        eyebrow: 'Nigeria High Commission, Canberra',
+        heading: 'Mission Staff',
+        lead: 'Meet the dedicated team serving at the Nigeria High Commission in Australia.',
+        showBreadcrumbs: false,
+        section: { theme: 'paper', spacing: 'compact' },
+      },
+      {
+        blockType: 'staff-grid',
+        blockName: 'staff',
+        highlightHighCommissioner: true,
+        columns: '3',
+        section: { theme: 'paper', spacing: 'default' },
+      },
+    ],
+    meta: {
       title: 'Mission Staff',
-      layout: missionStaffLayout,
-      meta: {
-        title: 'Mission Staff',
-        description:
-          'Meet the dedicated team serving at the Nigeria High Commission in Australia.',
-      },
+      description:
+        'Meet the dedicated team serving at the Nigeria High Commission in Australia.',
     },
-    { drafts: true }
-  );
-
-  const contactLayout: Page['layout'] = [
-    {
-      blockType: 'page-hero',
-      blockName: 'contact-hero',
-      eyebrow: 'Contact',
-      heading: 'Get In Touch',
-      lead:
-        'Thank you for contacting the Nigeria High Commission. We sincerely appreciate you taking the time to get in touch and will respond to your enquiry as soon as possible.',
-      showBreadcrumbs: false,
-      section: { theme: 'paper', spacing: 'compact' },
-    },
-    {
-      blockType: 'item-grid-block',
-      blockName: 'contact-details',
-      eyebrow: 'Reach the Mission',
-      heading: 'Primary Contact Details',
-      variant: 'cards',
-      columns: '2',
-      items: [
-        {
-          title: 'Visit or Write to Us',
-          description:
-            'Nigeria High Commission\n26 Guilfoyle Street\nYarralumla ACT 2600\n\nPO Box 9285, Deakin ACT 2600',
-        },
-        {
-          title: 'Email Us',
-          description: 'chancery@nigeria-can.org.au',
-          action: optional(
-            customLink('mailto:chancery@nigeria-can.org.au', {
-              label: 'Send an email',
-            })
-          ),
-        },
-        {
-          title: 'Call Us',
-          description:
-            '(02) 6215 8500\nCall hours: 9:00 AM – 12:00 PM and 1:00 PM – 5:00 PM',
-          action: optional(
-            customLink('tel:+61262158500', { label: 'Call the Mission' })
-          ),
-        },
-        {
-          title: 'Consular and Immigration Matters',
-          description: 'Call hours: 9:00 AM – 12:00 PM and 1:00 PM – 5:00 PM',
-        },
-      ],
-      section: { theme: 'paper', spacing: 'compact' },
-    },
-    {
-      blockType: 'alert-bar',
-      blockName: 'correspondence',
-      severity: 'notice',
-      badge: 'Important',
-      message:
-        'Sending applications and correspondence: all visa applications, correspondence and parcels must be sent directly to Nigeria High Commission, 26 Guilfoyle Street, Yarralumla ACT 2600.',
-      link: { enabled: false },
-      dismissible: false,
-    },
-    {
-      blockType: 'contact-form',
-      blockName: 'message',
-      eyebrow: 'Write to us',
-      heading: 'Send us a message',
-      intro:
-        'For visa and passport applications please follow the instructions on the relevant service page.',
-      form: forms.contact,
-      layout: 'with-info',
-      info: [
-        p(bold('Chancery'), ' — 26 Guilfoyle Street, Yarralumla ACT 2600'),
-        p(bold('Phone'), ' — +61 2 6215 8500'),
-        p(bold('Email'), ' — chancery@nigeria-can.org.au'),
-        p(bold('Call hours'), ' — 9:00 AM – 12:00 PM and 1:00 PM – 5:00 PM'),
-      ],
-      section: { theme: 'cream', spacing: 'default' },
-    },
-    {
-      blockType: 'item-grid-block',
-      blockName: 'connect',
-      eyebrow: 'Stay Connected',
-      heading: 'Connect With Us',
-      variant: 'cards',
-      columns: '3',
-      items: [
-        {
-          title: 'Facebook',
-          description: 'Nigeria High Commission',
-          action: optional(
-            customLink('https://www.facebook.com/profile.php?id=61592087012497', {
-              label: 'Follow on Facebook',
-            })
-          ),
-        },
-        {
-          title: 'Instagram',
-          description: '@NigeriaHighCommission',
-          action: optional(
-            customLink('https://www.instagram.com/nigeriahighcommissioncanberra/', {
-              label: 'Follow on Instagram',
-            })
-          ),
-        },
-        {
-          title: 'X (Twitter)',
-          description: '@NHCCanberra',
-          action: optional(
-            customLink('https://x.com/NHCCanberra', { label: 'Follow on X' })
-          ),
-        },
-      ],
-      section: { theme: 'paper', spacing: 'default' },
-    },
-  ];
-
-  const contactUs = await upsertBySlug(
-    'pages',
-    'contact-us',
-    {
-      title: 'Contact Us',
-      layout: contactLayout,
-      meta: {
-        title: 'Contact Us',
-        description:
-          'Address, phone, email and opening hours of the Nigeria High Commission in Canberra.',
-      },
-    },
-    { drafts: true }
-  );
-
-  return { missionStaff, contactUs };
+  };
 }
 
-async function seedHomePage(
-  { media, services, forms, highCommissioner }: Refs,
-  pages: Pick<PageIds, 'missionStaff' | 'contactUs'>
-) {
-  const contact = () => refLink('pages', pages.contactUs);
+function contactPage({ forms }: Ctx): PageSeed {
+  return {
+    title: 'Contact Us',
+    layout: [
+      {
+        blockType: 'page-hero',
+        blockName: 'contact-hero',
+        eyebrow: 'Contact',
+        heading: 'Get In Touch',
+        lead: 'Thank you for contacting the Nigeria High Commission. We sincerely appreciate you taking the time to get in touch and will respond to your enquiry as soon as possible.',
+        showBreadcrumbs: false,
+        section: { theme: 'paper', spacing: 'compact' },
+      },
+      {
+        blockType: 'item-grid-block',
+        blockName: 'contact-details',
+        eyebrow: 'Reach the Mission',
+        heading: 'Primary Contact Details',
+        variant: 'cards',
+        columns: '2',
+        items: [
+          {
+            title: 'Visit or Write to Us',
+            description:
+              'Nigeria High Commission\n26 Guilfoyle Street\nYarralumla ACT 2600\n\nPO Box 9285, Deakin ACT 2600',
+          },
+          {
+            title: 'Email Us',
+            description: 'chancery@nigeria-can.org.au',
+            action: optional(
+              customLink('mailto:chancery@nigeria-can.org.au', {
+                label: 'Send an email',
+              })
+            ),
+          },
+          {
+            title: 'Call Us',
+            description:
+              '(02) 6215 8500\nCall hours: 9:00 AM – 12:00 PM and 1:00 PM – 5:00 PM',
+            action: optional(
+              customLink('tel:+61262158500', { label: 'Call the Mission' })
+            ),
+          },
+          {
+            title: 'Consular and Immigration Matters',
+            description: 'Call hours: 9:00 AM – 12:00 PM and 1:00 PM – 5:00 PM',
+          },
+        ],
+        section: { theme: 'paper', spacing: 'compact' },
+      },
+      {
+        blockType: 'alert-bar',
+        blockName: 'correspondence',
+        severity: 'notice',
+        badge: 'Important',
+        message:
+          'Sending applications and correspondence: all visa applications, correspondence and parcels must be sent directly to Nigeria High Commission, 26 Guilfoyle Street, Yarralumla ACT 2600.',
+        link: { enabled: false },
+        dismissible: false,
+      },
+      {
+        blockType: 'contact-form',
+        blockName: 'message',
+        eyebrow: 'Write to us',
+        heading: 'Send us a message',
+        intro:
+          'For visa and passport applications please follow the instructions on the relevant service page.',
+        form: forms.contact,
+        layout: 'with-info',
+        info: [
+          p(bold('Chancery'), ' — 26 Guilfoyle Street, Yarralumla ACT 2600'),
+          p(bold('Phone'), ' — +61 2 6215 8500'),
+          p(bold('Email'), ' — chancery@nigeria-can.org.au'),
+          p(bold('Call hours'), ' — 9:00 AM – 12:00 PM and 1:00 PM – 5:00 PM'),
+        ],
+        section: { theme: 'cream', spacing: 'default' },
+      },
+      {
+        blockType: 'item-grid-block',
+        blockName: 'connect',
+        eyebrow: 'Stay Connected',
+        heading: 'Connect With Us',
+        variant: 'cards',
+        columns: '3',
+        items: [
+          {
+            title: 'Facebook',
+            description: 'Nigeria High Commission',
+            action: optional(
+              customLink(
+                'https://www.facebook.com/profile.php?id=61592087012497',
+                { label: 'Follow on Facebook' }
+              )
+            ),
+          },
+          {
+            title: 'Instagram',
+            description: '@NigeriaHighCommission',
+            action: optional(
+              customLink(
+                'https://www.instagram.com/nigeriahighcommissioncanberra/',
+                { label: 'Follow on Instagram' }
+              )
+            ),
+          },
+          {
+            title: 'X (Twitter)',
+            description: '@NHCCanberra',
+            action: optional(
+              customLink('https://x.com/NHCCanberra', { label: 'Follow on X' })
+            ),
+          },
+        ],
+        section: { theme: 'paper', spacing: 'default' },
+      },
+    ],
+    meta: {
+      title: 'Contact Us',
+      description:
+        'Address, phone, email and opening hours of the Nigeria High Commission in Canberra.',
+    },
+  };
+}
 
-  // Annotated so every block below is checked against the generated types.
+function homePage({ assets, forms, highCommissioner }: Ctx): PageSeed {
+  const m = (file: string) => assets.id(file) as string;
+
   const layout: Page['layout'] = [
     {
       blockType: 'hero-slider',
@@ -803,26 +466,29 @@ async function seedHomePage(
       showSearch: false,
       quickLinks: [
         { label: 'Renew a passport', action: customLink(svc('e-passport')) },
-        {
-          label: 'Apply for a visa',
-          action: refLink('consular-services', services.touristVisa),
-        },
+        { label: 'Apply for a visa', action: customLink(svc('tourist-visa')) },
         { label: 'NIN enrolment', action: customLink(svc('nin-enrollment')) },
         {
           label: 'Life attestation',
-          action: refLink('consular-services', services.lifeAttestation),
+          action: customLink(svc('life-attestation-letter')),
         },
       ],
       slides: [
-        { media: media.hero1, caption: 'The Lagos skyline and bridge at dusk' },
-        { media: media.hero2, caption: 'Zuma Rock rising over the savanna' },
         {
-          media: media.hero3Video,
-          poster: media.hero3Poster,
+          media: m('hero-1-lagos.jpg'),
+          caption: 'The Lagos skyline and bridge at dusk',
+        },
+        {
+          media: m('hero-2-zuma.jpg'),
+          caption: 'Zuma Rock rising over the savanna',
+        },
+        {
+          media: m('hero-3-motion.mp4'),
+          poster: m('hero-3-poster.jpg'),
           caption: 'Nigeria in motion: coast and city',
         },
         {
-          media: media.hero4,
+          media: m('hero-4-culture.jpg'),
           caption: 'A Nigerian market with patterned textiles and umbrellas',
         },
       ],
@@ -842,12 +508,12 @@ async function seedHomePage(
         {
           title: 'Visas to Nigeria',
           description: 'Tourist, Business, STR & TWP',
-          action: optional(refLink('consular-services', services.touristVisa)),
+          action: optional(customLink(svc('tourist-visa'))),
         },
         {
           title: 'Appointments',
           description: 'Book a consular visit',
-          action: optional(contact()),
+          action: optional(customLink('/contact-us')),
         },
         {
           title: 'Certify documents',
@@ -877,7 +543,7 @@ async function seedHomePage(
       showSignature: true,
       showSocialLinks: true,
       bioLink: optional(
-        refLink('pages', pages.missionStaff, {
+        customLink('/mission-staff', {
           label: 'Read the High Commissioner’s biography',
         })
       ),
@@ -922,9 +588,7 @@ async function seedHomePage(
           description:
             'Tourist, Business, STR and Temporary Work Permit visas, entry requirements and travel guidance — prepared correctly the first time.',
           action: optional(
-            refLink('consular-services', services.touristVisa, {
-              label: 'Visas & entry',
-            })
+            customLink(svc('tourist-visa'), { label: 'Visas & entry' })
           ),
         },
         {
@@ -932,7 +596,9 @@ async function seedHomePage(
           description:
             'A clear, credible route to trade with and invest in Nigeria — connected to the right federal ministries, with every enquiry captured and acted upon.',
           action: optional(
-            customLink('/trade-and-investments', { label: 'Trade & investment' })
+            customLink('/trade-and-investments', {
+              label: 'Trade & investment',
+            })
           ),
         },
       ],
@@ -957,6 +623,10 @@ async function seedHomePage(
           populateBy: 'manual',
           links: [
             {
+              label: 'Invest in Nigeria',
+              action: customLink('/trade-and-investments'),
+            },
+            {
               label: 'Ministry of Foreign Affairs',
               action: customLink('/trade-and-investments#foreign-affairs'),
             },
@@ -968,7 +638,10 @@ async function seedHomePage(
               label: 'Trademarks, Patents & Designs Registry',
               action: customLink('/trade-and-investments#trade-ip'),
             },
-            { label: 'Bilateral partnership & enquiries', action: contact() },
+            {
+              label: 'Bilateral partnership & enquiries',
+              action: customLink('/contact-us'),
+            },
           ],
         },
       ],
@@ -1003,7 +676,7 @@ async function seedHomePage(
           }),
         },
       ],
-      backgroundMedia: media.learnVideo,
+      backgroundMedia: m('learn-abuja.mp4'),
       section: { theme: 'deep', spacing: 'spacious' },
     },
     {
@@ -1015,32 +688,32 @@ async function seedHomePage(
         'From the feathers of the Calabar Carnival to the Durbar horsemen of the north and the skylines of the Federal Capital — a few moments of everyday Nigeria.',
       videos: [
         {
-          video: media.clipCarnival,
-          poster: media.clipCarnivalPoster,
+          video: m('clip-carnival.mp4'),
+          poster: m('clip-carnival-poster.jpg'),
           tag: 'Carnival',
           title: 'Calabar colour',
           description:
             'Africa’s biggest street party — feathers, sequins and month-long celebration.',
         },
         {
-          video: media.clipCulture,
-          poster: media.clipCulturePoster,
+          video: m('clip-culture.mp4'),
+          poster: m('clip-culture-poster.jpg'),
           tag: 'Culture & festivals',
           title: 'The Durbar',
           description:
             'Centuries-old horsemanship and royal pageantry across northern Nigeria.',
         },
         {
-          video: media.clipCity,
-          poster: media.clipCityPoster,
+          video: m('clip-city.mp4'),
+          poster: m('clip-city-poster.jpg'),
           tag: 'Cities & economy',
           title: 'Abuja at golden hour',
           description:
             'A planned capital and one of Africa’s fastest-growing urban economies.',
         },
         {
-          video: media.clipPeople,
-          poster: media.clipPeoplePoster,
+          video: m('clip-people.mp4'),
+          poster: m('clip-people-poster.jpg'),
           tag: 'People & heritage',
           title: 'Festival grounds',
           description:
@@ -1098,39 +771,48 @@ async function seedHomePage(
     },
   ];
 
-  return upsertBySlug(
-    'pages',
-    'home',
-    {
-      title: 'Home',
-      layout,
-      meta: {
-        title: 'Nigeria High Commission, Canberra',
-        description:
-          'Immigration, consular and trade services for Nigerians and visitors across Australia and the Oceanic States.',
-        image: media.ogImage,
-      },
-    },
-    { drafts: true }
+  report.add(
+    'Page: home',
+    'The "Nigeria & Australia at a glance" statistics (230M, $20B+, 400M, 60+ yrs) are illustrative placeholders in the reference (see casa-web/README.md) — confirm or replace.'
   );
+  report.add(
+    'Page: home',
+    'The "Here for you" impact counters (12,000+, 8,500+, 40+, 4.8/5) and both testimonial quotes are illustrative placeholders in the reference — confirm or replace.'
+  );
+  report.add(
+    'Page: home',
+    'Reference links "Invest in Nigeria", "Bilateral partnership & enquiries", "Appointments" and the High Commissioner biography pointed to "#" — routed to Trade & Investments / Contact Us / Mission Staff pending real destinations.'
+  );
+  report.add(
+    'Page: home',
+    'Task-row and pathway cards have no icons in the CMS yet (the reference used inline SVG line icons) — upload icons in Media and attach them to the cards.'
+  );
+
+  return {
+    title: 'Home',
+    layout,
+    meta: {
+      title: 'Nigeria High Commission, Canberra',
+      description:
+        'Immigration, consular and trade services for Nigerians and visitors across Australia and the Oceanic States.',
+      image: m('og-image.png'),
+    },
+  };
 }
 
 // -----------------------------------------------------------------------------
 // Globals
 // -----------------------------------------------------------------------------
 
-async function seedGlobals({ media, services }: Refs, pages: PageIds) {
-  const staffLink = () => refLink('pages', pages.missionStaff);
-  const contactLink = () => refLink('pages', pages.contactUs);
-
-  await setGlobal('site-settings', {
+function siteSettings(assets: AssetRegistry) {
+  return {
     siteName: 'Nigeria High Commission',
     siteTagline: 'Canberra · Australia & the Oceanic States',
-    emblem: media.emblem,
-    ogImage: media.ogImage,
+    emblem: assets.id('coat-of-arms-nigeria.svg'),
+    ogImage: assets.id('og-image.png'),
     alertBar: {
       enabled: false,
-      severity: 'notice',
+      severity: 'notice' as const,
       badge: 'Notice',
       message:
         'Consular notice: Passport applications are attended to by appointment only. For urgent help affecting Nigerians in Australia or the Oceanic States, call the Mission on +61 2 6215 8500.',
@@ -1142,13 +824,15 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
       defaultDescription:
         'Official website of the Nigeria High Commission in Canberra — immigration, consular and trade services for Nigerians and visitors across Australia and the Oceanic States.',
     },
-  });
+  };
+}
 
-  await setGlobal('header', {
+function headerGlobal() {
+  return {
     items: [
       {
         label: 'Consular services',
-        type: 'dropdown',
+        type: 'dropdown' as const,
         groups: [
           {
             links: [
@@ -1162,8 +846,12 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
             label: 'Certification of documents',
             links: [
               {
+                label: 'Certification of documents',
+                action: customLink(svc('certification-of-documents')),
+              },
+              {
                 label: 'Life attestation letter',
-                action: refLink('consular-services', services.lifeAttestation),
+                action: customLink(svc('life-attestation-letter')),
               },
               {
                 label: 'Certification of personal documents / certificates',
@@ -1183,6 +871,10 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
           {
             links: [
               {
+                label: 'Police check / character certificate',
+                action: customLink(svc('police-check-character-certificate')),
+              },
+              {
                 label: 'Data form',
                 action: customLink('https://nigeria-can.org.au/data-form/'),
               },
@@ -1192,7 +884,7 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
       },
       {
         label: 'Immigration',
-        type: 'dropdown',
+        type: 'dropdown' as const,
         groups: [
           {
             label: 'E-passport',
@@ -1212,7 +904,7 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
             links: [
               {
                 label: 'Tourist visa',
-                action: refLink('consular-services', services.touristVisa),
+                action: customLink(svc('tourist-visa')),
               },
               {
                 label: 'Business visa',
@@ -1229,10 +921,14 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
       },
       {
         label: 'Trade & investment',
-        type: 'dropdown',
+        type: 'dropdown' as const,
         groups: [
           {
             links: [
+              {
+                label: 'Trade & Investments overview',
+                action: customLink('/trade-and-investments'),
+              },
               {
                 label: 'Ministry of Foreign Affairs',
                 action: customLink('/trade-and-investments#foreign-affairs'),
@@ -1260,7 +956,7 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
       },
       {
         label: 'About',
-        type: 'dropdown',
+        type: 'dropdown' as const,
         groups: [
           {
             links: [
@@ -1271,24 +967,26 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
               },
               {
                 label: 'About the High Commission',
-                action: customLink('/about-the-high-commission'),
+                action: customLink('/#welcome'),
               },
-              { label: 'Staff', action: staffLink() },
+              { label: 'Staff', action: customLink('/mission-staff') },
             ],
           },
         ],
       },
-      { label: 'News', type: 'link', action: customLink('/news') },
+      { label: 'News', type: 'link' as const, action: customLink('/news') },
       {
         label: 'Contact us',
-        type: 'link',
-        action: contactLink(),
+        type: 'link' as const,
+        action: customLink('/contact-us'),
         highlight: true,
       },
     ],
-  });
+  };
+}
 
-  await setGlobal('footer', {
+function footerGlobal(assets: AssetRegistry) {
+  return {
     columns: [
       {
         title: 'Immigration',
@@ -1298,10 +996,7 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
             label: 'Emergency Travel Certificate',
             action: customLink(svc('emergency-travel-certificate')),
           },
-          {
-            label: 'Tourist visa',
-            action: refLink('consular-services', services.touristVisa),
-          },
+          { label: 'Tourist visa', action: customLink(svc('tourist-visa')) },
           { label: 'Business visa', action: customLink(svc('business-visa')) },
           {
             label: 'Temporary Work Permit',
@@ -1320,7 +1015,7 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
           },
           {
             label: 'Life Attestation Letter',
-            action: refLink('consular-services', services.lifeAttestation),
+            action: customLink(svc('life-attestation-letter')),
           },
           {
             label: 'Police Check / Character',
@@ -1339,9 +1034,10 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
             label: 'Trade & investment',
             action: customLink('/trade-and-investments'),
           },
-          { label: 'Mission staff', action: staffLink() },
+          { label: 'About Nigeria', action: customLink('/about-nigeria') },
+          { label: 'Mission staff', action: customLink('/mission-staff') },
           { label: 'News & notices', action: customLink('/news') },
-          { label: 'Contact us', action: contactLink() },
+          { label: 'Contact us', action: customLink('/contact-us') },
         ],
       },
     ],
@@ -1354,25 +1050,29 @@ async function seedGlobals({ media, services }: Refs, pages: PageIds) {
     },
     socialLinks: [
       {
-        platform: 'facebook',
+        platform: 'facebook' as const,
         url: 'https://www.facebook.com/profile.php?id=61592087012497',
         handle: 'Nigeria High Commission',
       },
       {
-        platform: 'instagram',
+        platform: 'instagram' as const,
         url: 'https://www.instagram.com/nigeriahighcommissioncanberra/',
         handle: '@NigeriaHighCommission',
       },
-      { platform: 'x', url: 'https://x.com/NHCCanberra', handle: '@NHCCanberra' },
+      {
+        platform: 'x' as const,
+        url: 'https://x.com/NHCCanberra',
+        handle: '@NHCCanberra',
+      },
     ],
     ministry: {
       label: 'Operating under the',
-      logo: media.mfaLogo,
+      logo: assets.id('mfa-logo.png'),
       url: 'https://foreignaffairs.gov.ng/',
     },
     copyright: '© 2026 Nigeria High Commission, Canberra.',
     bottomLinks: [],
-  });
+  };
 }
 
 // -----------------------------------------------------------------------------
@@ -1393,7 +1093,6 @@ async function seedAdminUser() {
     limit: 1,
     depth: 0,
   });
-
   if (existing.totalDocs > 0) {
     log('users already exist — skipping admin user');
     return;
@@ -1408,17 +1107,91 @@ async function seedAdminUser() {
 
 // -----------------------------------------------------------------------------
 
+const hasInternalLinks = (data: unknown) =>
+  /"url":"\//.test(JSON.stringify(data));
+
 export async function seedContent() {
-  const media = await seedMedia();
-  const { highCommissioner } = await seedStaff(media);
-  const services = await seedServices();
-  await seedNews(media);
+  const assets = await buildAssetRegistry();
+  await assets.ensure('og-image.png', 'Nigeria High Commission, Canberra');
+
+  const { highCommissioner } = await seedStaff(assets);
+  const services = await seedServices(assets);
+  const news = await seedNews(assets);
   const forms = await seedForms();
+  const ctx: Ctx = { assets, forms, highCommissioner };
 
-  const refs: Refs = { media, services, forms, highCommissioner };
-  const staticPages = await seedStaticPages(refs);
-  const home = await seedHomePage(refs, staticPages);
+  // ---- pass 1: pages -------------------------------------------------------
+  const pageSeeds: Record<string, PageSeed> = {
+    'mission-staff': missionStaffPage(),
+    'contact-us': contactPage(ctx),
+    'about-nigeria': parseAboutPage(assets),
+    'trade-and-investments': parseTradePage(assets),
+    home: homePage(ctx),
+  };
+  const pageIds = new Map<string, string>();
+  for (const [slug, data] of Object.entries(pageSeeds)) {
+    pageIds.set(
+      slug,
+      await upsertBySlug('pages', slug, data, { drafts: true })
+    );
+  }
 
-  await seedGlobals(refs, { home, ...staticPages });
+  const ids: SlugIds = {
+    pages: pageIds,
+    services: services.ids,
+    news: news.ids,
+  };
+
+  // ---- pass 2: rewrite internal custom URLs to references ------------------
+  for (const [slug, data] of Object.entries(pageSeeds)) {
+    if (hasInternalLinks(data)) {
+      await upsertBySlug(
+        'pages',
+        slug,
+        resolveLinks(data, ids, `pages/${slug}`),
+        { drafts: true }
+      );
+    }
+  }
+  for (const { slug, ...data } of services.docs) {
+    if (hasInternalLinks(data)) {
+      await upsertBySlug(
+        'consular-services',
+        slug,
+        resolveLinks(data, ids, `consular-services/${slug}`),
+        { drafts: true }
+      );
+    }
+  }
+  for (const [slug, data] of news.bySlug) {
+    if (hasInternalLinks(data)) {
+      await upsertBySlug(
+        'news-articles',
+        slug,
+        resolveLinks(data, ids, `news-articles/${slug}`),
+        { drafts: true }
+      );
+    }
+  }
+
+  await setGlobal('site-settings', siteSettings(assets));
+  await setGlobal('header', resolveLinks(headerGlobal(), ids, 'global/header'));
+  await setGlobal(
+    'footer',
+    resolveLinks(footerGlobal(assets), ids, 'global/footer')
+  );
+
+  report.add(
+    'Navigation',
+    'Reference nav item "About the High Commission" pointed to "#" (no page exists) — linked to the homepage welcome section; create an About the High Commission page when copy is available.'
+  );
+  report.add(
+    'Navigation',
+    'Reference footer link "Book an appointment" pointed to "#" — omitted until a booking destination exists.'
+  );
+
   await seedAdminUser();
+
+  const file = report.write();
+  log(`missing-content report: ${file} (${report.size} items)`);
 }

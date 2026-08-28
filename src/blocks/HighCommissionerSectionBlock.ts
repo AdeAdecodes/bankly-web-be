@@ -30,7 +30,10 @@ function HighCommissionerSectionBlock(): Block {
             'Leave empty to use the staff member flagged as High Commissioner',
         },
       }),
-      TextField({ name: 'eyebrow', defaultValue: 'From the High Commissioner' }),
+      TextField({
+        name: 'eyebrow',
+        defaultValue: 'From the High Commissioner',
+      }),
       TextField({
         name: 'heading',
         required: true,

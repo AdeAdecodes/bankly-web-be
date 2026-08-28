@@ -37,7 +37,11 @@ function VideoGalleryBlock(): Block {
           ]),
           RowField([
             TextField({ name: 'tag', admin: { width: '30%' } }),
-            TextField({ name: 'title', required: true, admin: { width: '70%' } }),
+            TextField({
+              name: 'title',
+              required: true,
+              admin: { width: '70%' },
+            }),
           ]),
           TextField({ name: 'description', multiline: true }),
         ],

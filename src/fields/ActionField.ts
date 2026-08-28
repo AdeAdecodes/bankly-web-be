@@ -39,7 +39,9 @@ function ActionField({ options, ...field }: ActionFieldConfig = {}) {
       CustomUrlField,
       SectionField,
       !options?.withoutLabelField && LabelField,
-      RowField([NewTabField, !compact && ArrowField].filter(Boolean) as Field[]),
+      RowField(
+        [NewTabField, !compact && ArrowField].filter(Boolean) as Field[]
+      ),
       !compact && ParamsField,
       !compact && DecorationField(),
     ].filter(Boolean) as Field[],
@@ -101,7 +103,8 @@ const SectionField = TextField({
   name: 'section',
   label: 'Anchor (section id)',
   admin: {
-    description: 'Optional #anchor within the target page, e.g. "foreign-affairs"',
+    description:
+      'Optional #anchor within the target page, e.g. "foreign-affairs"',
     condition: (_, { type }) =>
       ['reference', 'current-document'].includes(type),
   },

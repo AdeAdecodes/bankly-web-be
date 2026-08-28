@@ -33,7 +33,11 @@ function AlertBarBlock(): Block {
       TextField({ name: 'message', multiline: true, required: true }),
       OptionalField({
         toggleLabel: 'Add link',
-        ...ActionField({ name: 'link', label: false, options: { compact: true } }),
+        ...ActionField({
+          name: 'link',
+          label: false,
+          options: { compact: true },
+        }),
       }),
       CheckboxField({ name: 'dismissible', defaultValue: true }),
     ],

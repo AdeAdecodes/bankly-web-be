@@ -31,7 +31,8 @@ function HeroSliderBlock(): Block {
           label: 'Heading accent',
           admin: {
             width: '40%',
-            description: 'Optional trailing phrase rendered in the accent style',
+            description:
+              'Optional trailing phrase rendered in the accent style',
           },
         }),
       ]),

@@ -41,7 +41,9 @@ export default function NigeriaLogo() {
       />
       <div>
         <div className="nhc-logo__name">Nigeria High Commission</div>
-        <div className="nhc-logo__sub">Canberra · Australia &amp; the Oceanic States</div>
+        <div className="nhc-logo__sub">
+          Canberra · Australia &amp; the Oceanic States
+        </div>
       </div>
     </div>
   );

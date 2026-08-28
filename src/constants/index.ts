@@ -21,7 +21,10 @@ export const NEWS_CATEGORIES = [
   { label: 'Consular Updates', value: 'consular-updates' },
   { label: 'Immigration', value: 'immigration' },
   { label: 'High Commission Activities', value: 'high-commission-activities' },
-  { label: 'Nigeria–Australia Relations', value: 'nigeria-australia-relations' },
+  {
+    label: 'Nigeria–Australia Relations',
+    value: 'nigeria-australia-relations',
+  },
   { label: 'Community', value: 'community' },
   { label: 'Events', value: 'events' },
 ];

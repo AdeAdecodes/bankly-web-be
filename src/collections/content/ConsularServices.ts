@@ -84,13 +84,16 @@ const ConsularServices: CollectionConfig = {
             multiline: true,
             required: true,
             admin: {
-              description: 'One sentence used on cards, menus and search results',
+              description:
+                'One sentence used on cards, menus and search results',
             },
           }),
           TextField({
             name: 'lead',
             multiline: true,
-            admin: { description: 'Intro paragraph shown under the page title' },
+            admin: {
+              description: 'Intro paragraph shown under the page title',
+            },
           }),
           MediaField({ name: 'icon', standalone: true }),
           CollapsibleField({
@@ -127,7 +130,11 @@ const ConsularServices: CollectionConfig = {
             name: 'fees',
             fields: [
               RowField([
-                TextField({ name: 'item', required: true, admin: { width: '50%' } }),
+                TextField({
+                  name: 'item',
+                  required: true,
+                  admin: { width: '50%' },
+                }),
                 TextField({
                   name: 'amount',
                   required: true,

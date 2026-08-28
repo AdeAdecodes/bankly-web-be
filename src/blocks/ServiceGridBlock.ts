@@ -30,8 +30,16 @@ function ServiceGridBlock(): Block {
         maxRows: 4,
         fields: [
           RowField([
-            TextField({ name: 'title', required: true, admin: { width: '60%' } }),
-            MediaField({ name: 'icon', standalone: true, admin: { width: '40%' } }),
+            TextField({
+              name: 'title',
+              required: true,
+              admin: { width: '60%' },
+            }),
+            MediaField({
+              name: 'icon',
+              standalone: true,
+              admin: { width: '40%' },
+            }),
           ]),
           SelectField({
             name: 'populateBy',
@@ -64,7 +72,9 @@ function ServiceGridBlock(): Block {
             name: 'links',
             fields: [
               TextField({ name: 'label', required: true }),
-              ActionField({ options: { withoutLabelField: true, compact: true } }),
+              ActionField({
+                options: { withoutLabelField: true, compact: true },
+              }),
             ],
             admin: {
               condition: (_, { populateBy }) => populateBy === 'manual',

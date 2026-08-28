@@ -29,7 +29,9 @@ const Footer: GlobalConfig = {
           minRows: 1,
           fields: [
             TextField({ name: 'label', required: true }),
-            ActionField({ options: { withoutLabelField: true, compact: true } }),
+            ActionField({
+              options: { withoutLabelField: true, compact: true },
+            }),
           ],
         }),
       ],

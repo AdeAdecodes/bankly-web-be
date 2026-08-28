@@ -5,7 +5,7 @@ type SelectFieldConfig = Omit<SelectFieldType, 'type'>;
 function SelectField(config: SelectFieldConfig): SelectFieldType {
   return {
     type: 'select',
-    ...config
+    ...config,
   };
 }
 

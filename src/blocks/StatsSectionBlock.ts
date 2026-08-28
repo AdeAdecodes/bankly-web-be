@@ -40,7 +40,10 @@ function StatsSectionBlock(): Block {
             TextField({
               name: 'label',
               required: true,
-              admin: { width: '65%', placeholder: 'People — Africa’s largest market' },
+              admin: {
+                width: '65%',
+                placeholder: 'People — Africa’s largest market',
+              },
             }),
           ]),
         ],
