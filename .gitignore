@@ -172,3 +172,6 @@ build
 src/payload-types.*
 
 # End of https://www.toptal.com/developers/gitignore/api/node,visualstudiocode
+
+# the template must stay tracked (the rules above would swallow it)
+!.env.example

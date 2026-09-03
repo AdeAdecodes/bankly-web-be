@@ -51,15 +51,19 @@ yarn dev                  # http://localhost:3000/admin
 Other scripts:
 
 ```sh
-yarn generate:types       # regenerate src/payload-types.ts after schema changes
+yarn generate:types       # generate src/payload-types.ts — run once after
+                          # cloning (the file is not committed) and again
+                          # after any schema change
 yarn typecheck            # tsc --noEmit
 yarn seed                 # idempotent seed: globals, homepage, sample services/news
 yarn build && yarn serve  # production
 ```
 
-The seed reads reference assets from `../casa-web/assets` (override with
-`SEED_ASSETS_DIR`). Set `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` to have it
-create the first admin user; otherwise use `/admin/create-first-user`.
+The seed parses a checkout of the static reference site, which is **not part
+of this repo**: set `SEED_CASA_DIR` to the `casa-web` folder (defaults to
+`../casa-web`). Set `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` to have it create
+the first admin user; otherwise use `/admin/create-first-user`. Seeding is
+idempotent — re-running updates in place.
 
 ### Running the frontend against it
 

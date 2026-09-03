@@ -15,7 +15,9 @@ export type SeedDoc<C extends CollectionSlug> = Omit<
 
 export const ASSETS_DIR =
   process.env.SEED_ASSETS_DIR ||
-  path.resolve(process.cwd(), '../casa-web/assets');
+  (process.env.SEED_CASA_DIR
+    ? path.join(process.env.SEED_CASA_DIR, 'assets')
+    : path.resolve(process.cwd(), '../casa-web/assets'));
 
 const MIME_BY_EXT: Record<string, string> = {
   '.svg': 'image/svg+xml',
