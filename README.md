@@ -3,6 +3,15 @@
 Payload CMS backend for the High Commission website. The Next.js frontend
 (`bankly-web-fe`) renders every page from this CMS — no hardcoded page content.
 
+> **Pre-launch checklist:** [MISSING_CONTENT.md](./MISSING_CONTENT.md) lists
+> every value the migrated reference site did not supply (fees, processing
+> times, placeholder statistics and quotes, missing images). The Mission must
+> work through it before launch — nothing in the CMS was invented.
+>
+> **Deployment status:** not deployed. [DEPLOYMENT.md](./DEPLOYMENT.md) lists
+> what still has to be done (hosting/CI, Backblaze media storage, domain/CORS,
+> first admin).
+
 ## Content model
 
 | Kind        | Slug                | Purpose                                                        |
@@ -51,6 +60,32 @@ yarn build && yarn serve  # production
 The seed reads reference assets from `../casa-web/assets` (override with
 `SEED_ASSETS_DIR`). Set `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` to have it
 create the first admin user; otherwise use `/admin/create-first-user`.
+
+### Running the frontend against it
+
+```sh
+cd ../bankly-web-fe
+npm install --legacy-peer-deps    # yarn 1 cannot install the GitHub deps
+cp .env.example .env.local        # NEXT_PUBLIC_CMS_URL=http://localhost:3000
+npx next dev -p 3001              # http://localhost:3001
+```
+
+## Adding a block end-to-end
+
+1. Block config in `src/blocks/<Name>Block.ts` + entry in `src/blocks/index.ts`
+   (use the shared field factories in `src/fields/` — `SectionField` gives it
+   the standard `theme`/`spacing` controls).
+2. `yarn generate:types`, then copy `src/payload-types.ts` to the frontend's
+   `src/types/payload-types.ts`.
+3. Frontend component in
+   `src/components/impls/cms-page/elements/block/<slug>/`.
+4. Register it in `src/components/impls/cms-page/elements/block/index.tsx`.
+5. If it renders documents from another collection, mark the block populatable
+   (`PopulatableBlock`), add a populate fn in `src/api/helpers/…` and map it in
+   `src/api/helpers/pages/populate-blocks.ts` — trim to card fields there
+   (see `slim-props.ts`; SSR props are size-audited, keep pages < 150 kB).
+6. Seed an instance of the block (`src/seed/content.ts`) and check it at both
+   1280 px and 380 px widths.
 
 ### Docker
 
