@@ -20,6 +20,9 @@ COPY package*.json  ./
 RUN yarn install --production
 COPY --from=builder /home/node/app/dist ./dist
 COPY --from=builder /home/node/app/build ./build
+# seeded uploads live in the repo; without this the runtime image serves 404s
+# (new uploads still need a persistent disk mounted here, or Backblaze — see DEPLOYMENT.md §2)
+COPY --from=builder /home/node/app/media ./media
 
 EXPOSE 3000
 
