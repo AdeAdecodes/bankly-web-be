@@ -1,0 +1,7 @@
+# Generated for the recovered migration snapshot; the original file is unavailable.
+node_modules/
+.env
+.env.*
+!.env.example
+logs/
+*.log
