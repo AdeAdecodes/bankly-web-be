@@ -1,0 +1,19 @@
+version: '3'
+services:
+  staging_admin:
+    image: segsoft/fluxnode:latest
+    ports:
+      - 3000:80
+    volumes:
+      - bankly_staging_admin_new:/var/www:cached
+    environment:
+      - APP_ENV=staging
+      - GIT_OAUTH2_TOKEN=REDACTED_FOR_LAPTOP_BACKUP
+      - REPOSITORY_URL=gitlab.com/bankly/admin.git
+      - PORT=3000
+      - APP_NAME=bankly-admin-new
+      - GIT_BRANCH=staging
+    container_name: bankly_staging_admin_new
+
+volumes:
+  bankly_staging_admin_new:

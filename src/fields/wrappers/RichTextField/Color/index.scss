@@ -1,0 +1,57 @@
+@import '~payload/scss';
+
+.rich-text-color-button {
+  &__wrapper {
+    position: relative;
+    display: inline-block;
+    z-index: 10;
+  }
+
+  &__element {
+    background-color: transparent;
+    outline: none;
+    border: 1px solid white;
+    cursor: pointer;
+    border-radius: 4px;
+    display: inline-flex;
+    place-items: center;
+    height: 100%;
+
+    span {
+      position: relative;
+      display: inline-block;
+      width: base(0.75);
+      height: base(0.55);
+      border: 1px solid var(--theme-text);
+
+      &.empty {
+        &::after {
+          position: absolute;
+          content: '';
+          height: 2px;
+          background-color: red;
+          left: -4px;
+          right: -4px;
+          top: 50%;
+          transform: rotate(-40deg);
+        }
+      }
+    }
+  }
+
+  &-popup {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 9999;
+
+    &__backdrop {
+      position: fixed;
+      inset: 0;
+    }
+
+    input {
+        background-color: white;
+    }
+  }
+}
