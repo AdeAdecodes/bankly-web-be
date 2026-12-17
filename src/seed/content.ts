@@ -27,12 +27,15 @@ import {
 import { resolveLinks, SlugIds } from './links';
 import { AssetRegistry, buildAssetRegistry } from './parse/assets';
 import { parseAboutPage } from './parse/about';
+import { parseFeesPage } from './parse/fees';
+import { HOME_FAQ_IDS, loadFaqs } from './parse/faqs';
+import { parseTellUsPage } from './parse/tell-us';
 import { parseArticles } from './parse/news';
 import { parseService } from './parse/services';
 import { SERVICE_PAGES } from './parse/slugs';
 import { parseTradePage } from './parse/trade';
 import { report } from './report';
-import { bold, h2, label, p } from './rich-text';
+import { bold, h2, label, link, p } from './rich-text';
 
 const svc = (slug: string) => `/services/${slug}`;
 
@@ -48,7 +51,7 @@ const STAFF: {
   isHighCommissioner?: boolean;
 }[] = [
   {
-    name: 'Ambassador Olufemi O. Pedro',
+    name: 'Ambassador (Dr.) Olufemi Pedro',
     title: 'High Commissioner',
     photo: 'high-commissioner.jpg',
     order: 1,
@@ -120,6 +123,17 @@ async function seedStaff(assets: AssetRegistry) {
                 'High Commissioner of the Federal Republic of Nigeria to Australia and the Oceanic States.'
               ),
             ],
+            // "Follow the High Commissioner" links on the reference homepage
+            socialLinks: [
+              {
+                platform: 'x' as const,
+                url: 'https://x.com/femipedro?s=21&t=6K6GOBsisyrFR0ruGlkRyg',
+              },
+              {
+                platform: 'instagram' as const,
+                url: 'https://www.instagram.com/femipedro',
+              },
+            ],
           }
         : {}),
     });
@@ -129,10 +143,6 @@ async function seedStaff(assets: AssetRegistry) {
   report.add(
     'Staff',
     'No biographies exist in the reference — `bio` is empty for everyone except a one-line title for the High Commissioner.'
-  );
-  report.add(
-    'Staff',
-    'No social-media links exist for the High Commissioner in the reference (the homepage icons pointed to "#") — none seeded.'
   );
 
   return { highCommissioner };
@@ -459,11 +469,10 @@ function homePage({ assets, forms, highCommissioner }: Ctx): PageSeed {
       blockType: 'hero-slider',
       blockName: 'hero',
       eyebrow: 'Welcome · Ẹ Káàbọ̀ · Barka da zuwa · Nnọọ',
-      heading: 'How can the High Commission',
-      headingAccent: 'help you today?',
+      heading: 'Welcome to the Nigeria High Commission',
       subheading:
         'Most consular matters can be started or completed online. Search for a service, form or guidance to begin.',
-      showSearch: false,
+      showSearch: true,
       quickLinks: [
         { label: 'Renew a passport', action: customLink(svc('e-passport')) },
         { label: 'Apply for a visa', action: customLink(svc('tourist-visa')) },
@@ -475,21 +484,28 @@ function homePage({ assets, forms, highCommissioner }: Ctx): PageSeed {
       ],
       slides: [
         {
-          media: m('hero-1-lagos.jpg'),
-          caption: 'The Lagos skyline and bridge at dusk',
+          media: m('hero-0-embassy.jpg'),
+          caption: 'The Nigeria High Commission building in Canberra',
         },
         {
-          media: m('hero-2-zuma.jpg'),
-          caption: 'Zuma Rock rising over the savanna',
+          media: m('hero-dangote-refinery.jpg'),
+          caption: 'Dangote Refinery, Lekki, Lagos',
         },
         {
-          media: m('hero-3-motion.mp4'),
-          poster: m('hero-3-poster.jpg'),
-          caption: 'Nigeria in motion: coast and city',
+          media: m('hero-ikoyi-bridge.jpg'),
+          caption: 'Lekki–Ikoyi Link Bridge, Lagos',
         },
         {
-          media: m('hero-4-culture.jpg'),
-          caption: 'A Nigerian market with patterned textiles and umbrellas',
+          media: m('hero-national-assembly.jpg'),
+          caption: 'National Assembly Complex, Abuja',
+        },
+        {
+          media: m('hero-national-theatre.jpg'),
+          caption: 'National Theatre, Lagos',
+        },
+        {
+          media: m('hero-zuma-rock.jpg'),
+          caption: 'Zuma Rock, Niger State',
         },
       ],
       autoplayInterval: 6000,
@@ -511,14 +527,14 @@ function homePage({ assets, forms, highCommissioner }: Ctx): PageSeed {
           action: optional(customLink(svc('tourist-visa'))),
         },
         {
-          title: 'Appointments',
-          description: 'Book a consular visit',
-          action: optional(customLink('/contact-us')),
-        },
-        {
           title: 'Certify documents',
           description: 'NIN, attestation & Police Check',
           action: optional(customLink(svc('certification-of-documents'))),
+        },
+        {
+          title: 'Appointments',
+          description: 'Book a consular visit',
+          action: optional(customLink('/appointment-booking')),
         },
       ],
       section: { theme: 'paper', spacing: 'none' },
@@ -556,8 +572,9 @@ function homePage({ assets, forms, highCommissioner }: Ctx): PageSeed {
       heading: 'A partnership with real momentum',
       variant: 'glance',
       stats: [
-        { value: '230M', label: 'People — Africa’s largest market' },
-        { value: '$20B+', label: 'Diaspora remittances each year' },
+        { value: '~230M', label: 'People — Africa’s largest market' },
+        { value: '~22,000', label: 'Nigerians in Australia' },
+        { value: '$20B+', label: 'Diaspora remittances each year, worldwide' },
         { value: '400M', label: 'ECOWAS market Nigeria anchors' },
         { value: '60+ yrs', label: 'Nigeria–Australia partnership' },
       ],
@@ -769,6 +786,27 @@ function homePage({ assets, forms, highCommissioner }: Ctx): PageSeed {
       layout: 'banner',
       section: { theme: 'deep', spacing: 'default' },
     },
+    {
+      blockType: 'rich-text',
+      blockName: 'faq-heading',
+      width: 'default',
+      content: [
+        label('Support'),
+        h2('Frequently Asked Questions'),
+        p('Find quick answers to common questions about our services.'),
+        p(link('View all FAQs →', '/faq', false)),
+      ],
+      section: { theme: 'paper', spacing: 'compact' },
+    },
+    {
+      blockType: 'expandable-cards-block',
+      blockName: 'faqs',
+      // the reference homepage features these six from assets/faq-data.js
+      cards: loadFaqs(assets, HOME_FAQ_IDS).map((faq) => ({
+        title: faq.question,
+        content: faq.answer,
+      })),
+    },
   ];
 
   report.add(
@@ -807,16 +845,17 @@ function homePage({ assets, forms, highCommissioner }: Ctx): PageSeed {
 function siteSettings(assets: AssetRegistry) {
   return {
     siteName: 'Nigeria High Commission',
-    siteTagline: 'Canberra · Australia & the Oceanic States',
+    siteTagline:
+      'Canberra · Australia, New Zealand, Papua New Guinea, Fiji, Vanuatu, Samoa, Solomon Islands, Nauru & Tonga',
     emblem: assets.id('coat-of-arms-nigeria.svg'),
     ogImage: assets.id('og-image.png'),
     alertBar: {
-      enabled: false,
+      enabled: true,
       severity: 'notice' as const,
       badge: 'Notice',
       message:
         'Consular notice: Passport applications are attended to by appointment only. For urgent help affecting Nigerians in Australia or the Oceanic States, call the Mission on +61 2 6215 8500.',
-      link: { enabled: false },
+      link: optional(customLink('/consular-alerts', { label: 'Read more' })),
       dismissible: true,
     },
     seo: {
@@ -863,8 +902,16 @@ function headerGlobal() {
                 action: customLink(svc('certification-products-import')),
               },
               {
-                label: 'Certification of Nigerian driver’s licence',
-                action: customLink(svc('certification-drivers-license')),
+                label: 'Driver’s Licence Certification',
+                action: customLink(svc('drivers-licence-certification')),
+              },
+              {
+                label: 'Tell Us About You',
+                action: customLink('/tell-us-about-you'),
+              },
+              {
+                label: 'Fees & Charges',
+                action: customLink('/fees-and-charges'),
               },
             ],
           },
@@ -873,10 +920,6 @@ function headerGlobal() {
               {
                 label: 'Police check / character certificate',
                 action: customLink(svc('police-check-character-certificate')),
-              },
-              {
-                label: 'Data form',
-                action: customLink('https://nigeria-can.org.au/data-form/'),
               },
             ],
           },
@@ -952,6 +995,28 @@ function headerGlobal() {
               },
             ],
           },
+          {
+            label: 'Agencies & commissions',
+            links: [
+              {
+                label: 'Nigerian Investment Promotion Commission (NIPC)',
+                action: customLink('/trade-and-investments#nipc'),
+              },
+              {
+                label: 'Nigerians in Diaspora Commission (NiDCOM)',
+                action: customLink('/trade-and-investments#nidcom'),
+              },
+              {
+                label:
+                  'National Agency for Food and Drug Administration and Control (NAFDAC)',
+                action: customLink('/trade-and-investments#nafdac'),
+              },
+              {
+                label: 'Nigerian Export Promotion Council (NEPC)',
+                action: customLink('/trade-and-investments#nepc'),
+              },
+            ],
+          },
         ],
       },
       {
@@ -977,9 +1042,57 @@ function headerGlobal() {
       { label: 'News', type: 'link' as const, action: customLink('/news') },
       {
         label: 'Contact us',
-        type: 'link' as const,
-        action: customLink('/contact-us'),
+        type: 'dropdown' as const,
         highlight: true,
+        groups: [
+          {
+            links: [
+              { label: 'Contact Us', action: customLink('/contact-us') },
+              {
+                label: 'Frequently Asked Questions',
+                action: customLink('/faq'),
+              },
+              {
+                label: 'Contact Details',
+                action: customLink('/contact-us#contact-details'),
+              },
+              {
+                label: 'Social Media',
+                action: customLink('/contact-us#social-media'),
+              },
+            ],
+          },
+          {
+            label: 'Book an Appointment',
+            links: [
+              {
+                label: 'Consular Appointment',
+                action: customLink(
+                  '/appointment-booking?service=consular-appointment'
+                ),
+              },
+              {
+                label: 'Passport Appointment',
+                action: customLink('/appointment-booking?category=passports'),
+              },
+              {
+                label: 'Visa Appointment',
+                action: customLink('/appointment-booking?category=visa'),
+              },
+              {
+                label:
+                  'Appointment with High Commissioner / Diplomatic Officers',
+                action: customLink(
+                  '/appointment-booking?service=high-commissioner-appointment'
+                ),
+              },
+              {
+                label: 'View all appointment types',
+                action: customLink('/appointment-booking'),
+              },
+            ],
+          },
+        ],
       },
     ],
   };
@@ -1022,8 +1135,8 @@ function footerGlobal(assets: AssetRegistry) {
             action: customLink(svc('police-check-character-certificate')),
           },
           {
-            label: 'Data Form',
-            action: customLink('https://nigeria-can.org.au/data-form/'),
+            label: 'Tell Us About You',
+            action: customLink('/tell-us-about-you'),
           },
         ],
       },
@@ -1126,6 +1239,8 @@ export async function seedContent() {
     'contact-us': contactPage(ctx),
     'about-nigeria': parseAboutPage(assets),
     'trade-and-investments': parseTradePage(assets),
+    'fees-and-charges': parseFeesPage(assets),
+    'tell-us-about-you': parseTellUsPage(assets),
     home: homePage(ctx),
   };
   const pageIds = new Map<string, string>();

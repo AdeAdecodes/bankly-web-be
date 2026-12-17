@@ -5,31 +5,45 @@ the reference site does not supply (left empty in the CMS) or content that is
 itself a placeholder in the reference. Nothing here was invented; the Mission
 should supply the real values and enter them in the CMS.
 
-Generated: 2026-08-28T10:19:32.852Z — 53 item(s).
+Generated: 2026-09-30T16:22:11.608Z — 66 item(s).
 
 ## Assets
 
-- `assets/hero-1-lagos.jpg` has no alt text in the reference HTML — using "Hero 1 lagos".
-- `assets/hero-3-motion.mp4` has no alt text in the reference HTML — using "Hero 3 motion".
-- `assets/hero-3-motion.webm` has no alt text in the reference HTML — using "Hero 3 motion".
-- `assets/hero-3-poster.jpg` has no alt text in the reference HTML — using "Hero 3 poster".
-- `assets/hero-4-culture.jpg` has no alt text in the reference HTML — using "Hero 4 culture".
+- `assets/geo-map-watermark.png` has no alt text in the reference HTML — using "Geo map watermark".
+- `assets/hero-0-embassy.jpg` has no alt text in the reference HTML — using "Hero 0 embassy".
+- `assets/hero-dangote-refinery.jpg` has no alt text in the reference HTML — using "Hero dangote refinery".
+- `assets/hero-ikoyi-bridge.jpg` has no alt text in the reference HTML — using "Hero ikoyi bridge".
+- `assets/hero-national-assembly.jpg` has no alt text in the reference HTML — using "Hero national assembly".
+- `assets/hero-national-theatre.jpg` has no alt text in the reference HTML — using "Hero national theatre".
+- `assets/hero-zuma-rock.jpg` has no alt text in the reference HTML — using "Hero zuma rock".
 - `assets/learn-abuja-poster.jpg` has no alt text in the reference HTML — using "Learn abuja poster".
 - `assets/learn-abuja.mp4` has no alt text in the reference HTML — using "Learn abuja".
-- `assets/news/revised-opening-hours.jpg` is referenced by news/revised-opening-hours-public-holiday-period but does not exist in casa-web/assets — image left empty.
 
 ## Navigation
 
 - Reference nav item "About the High Commission" pointed to "#" (no page exists) — linked to the homepage welcome section; create an About the High Commission page when copy is available.
 - Reference footer link "Book an appointment" pointed to "#" — omitted until a booking destination exists.
 
-## News: revised-opening-hours-public-holiday-period
+## News: closure-of-the-high-commission-for-canberra-day
 
-- Cover image `assets/news/revised-opening-hours.jpg` is missing from the reference assets — cover left empty.
+- Cover image `assets/news/closure-of-the-high-commission-for-canberra-day/none.jpg` is missing from the reference assets — cover left empty.
+
+## News: closure-of-the-high-commission-for-labour-day
+
+- Cover image `assets/news/closure-of-the-high-commission-for-labour-day/none.jpg` is missing from the reference assets — cover left empty.
+
+## News: closure-of-the-high-commission-for-reconciliation-day
+
+- Cover image `assets/news/closure-of-the-high-commission-for-reconciliation-day/none.jpg` is missing from the reference assets — cover left empty.
+
+## News: travel-information-for-visitors-to-nigeria
+
+- Cover image `assets/news/travel-information-for-visitors-to-nigeria/none.jpg` is missing from the reference assets — cover left empty.
 
 ## Page: about-nigeria
 
 - "Experience Nigeria" video is hosted externally (https://nigeria-can.org.au/wp-content/uploads/2026/07/Nigeria-Video.mp4) — linked, not uploaded to Media.
+- Section #resources had no specific mapping — migrated as rich text.
 - "Discover more" card "Nigeria’s Culture" points to a placeholder link in the reference — linked to the homepage.
 - "Discover more" card "The Nigeria High Commission" points to a placeholder link in the reference — linked to the homepage.
 - "Discover more" background is marked "Image placeholder" in the reference — no image migrated.
@@ -46,11 +60,6 @@ Generated: 2026-08-28T10:19:32.852Z — 53 item(s).
 - "Yarramlumla" corrected to "Yarralumla" (address).
 
 ## Service: business-visa
-
-- Processing time not stated in the reference — `processingTime` left empty.
-- No step-by-step process in the reference — `steps` left empty.
-
-## Service: certification-drivers-license
 
 - Processing time not stated in the reference — `processingTime` left empty.
 - No step-by-step process in the reference — `steps` left empty.
@@ -72,9 +81,16 @@ Generated: 2026-08-28T10:19:32.852Z — 53 item(s).
 - Processing time not stated in the reference — `processingTime` left empty.
 - No step-by-step process in the reference — `steps` left empty.
 
+## Service: drivers-licence-certification
+
+- Processing time not stated in the reference — `processingTime` left empty.
+- No fee stated in the reference — `fees` left empty.
+- No step-by-step process in the reference — `steps` left empty.
+
 ## Service: e-passport
 
 - Processing time not stated in the reference — `processingTime` left empty.
+- No fee stated in the reference — `fees` left empty.
 
 ## Service: emergency-travel-certificate
 
@@ -118,4 +134,13 @@ Generated: 2026-08-28T10:19:32.852Z — 53 item(s).
 ## Staff
 
 - No biographies exist in the reference — `bio` is empty for everyone except a one-line title for the High Commissioner.
-- No social-media links exist for the High Commissioner in the reference (the homepage icons pointed to "#") — none seeded.
+
+## Unresolved internal links
+
+- pages/home: "/appointment-booking" has no matching CMS document — left as a custom URL.
+- global/header: "/faq" has no matching CMS document — left as a custom URL.
+- global/header: "/appointment-booking?service=consular-appointment" has no matching CMS document — left as a custom URL.
+- global/header: "/appointment-booking?category=passports" has no matching CMS document — left as a custom URL.
+- global/header: "/appointment-booking?category=visa" has no matching CMS document — left as a custom URL.
+- global/header: "/appointment-booking?service=high-commissioner-appointment" has no matching CMS document — left as a custom URL.
+- global/header: "/appointment-booking" has no matching CMS document — left as a custom URL.

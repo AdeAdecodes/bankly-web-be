@@ -11,7 +11,7 @@ export const SERVICE_PAGES: { slug: string; order: number }[] = [
   { slug: 'life-attestation-letter', order: 3 },
   { slug: 'certification-personal-documents', order: 4 },
   { slug: 'certification-products-import', order: 5 },
-  { slug: 'certification-drivers-license', order: 6 },
+  { slug: 'drivers-licence-certification', order: 6 },
   { slug: 'police-check-character-certificate', order: 7 },
 ];
 
